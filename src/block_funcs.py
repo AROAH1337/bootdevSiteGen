@@ -12,10 +12,9 @@ class BlockType(Enum):
 
 
 def block_to_block_type(text):
-    print(text)
-    if re.findall(r"^#{1,6} ", text) != []:
+    if re.findall(r"^#{1,6} .*?\n", text) != []:
         return BlockType.HEADING
-    if re.findall(rf"^`{3}\s.*?`{3}", text) != []:
+    if re.findall(r"^`{3}\s[\s\S]*?`{3}", text) != []:
         return BlockType.CODE
     if len(re.findall(r"^\>", text)) == len(re.findall(r"[\r,\n]", text)) - 1:
         return BlockType.QUOTE

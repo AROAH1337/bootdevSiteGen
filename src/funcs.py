@@ -1,6 +1,8 @@
 import re
 
+from block_funcs import BlockType, block_to_block_type
 from leafnode import LeafNode
+from src.parentnode import ParentNode
 from textnode import TextNode, TextType
 
 
@@ -133,12 +135,83 @@ def text_to_textnodes(text):
 
 
 def markdown_to_blocks(markdown):
-    final_lines = []
+    blocks = []
     split_strings = markdown.split("\n\n")
     for line in split_strings:
         line = line.strip()
         if line == "":
             continue
         else:
-            final_lines.append(line)
-    return final_lines
+            blocks.append(line)
+    return blocks
+
+
+def blocks_to_nodes(blocks):
+    outnodes = []
+    for block in blocks:
+        tag = ""
+        children = []
+        type = block_to_block_type(block)
+        if type == BlockType.PARAGRAPH:
+            block = block.replace("\n", " ")
+            tag = "p"
+            children = text_to_children(block)
+        if type == BlockType.HEADING:
+            h = re.findall(r"^#{1,6}", block)[0]
+            hsize = len(h)
+            block = block.replace(f"{h} ", "")
+            tag = f"h{hsize}"
+            children = text_to_children(block)
+        if type == BlockType.CODE:
+            block = block.replace("```\n", "").replace("```", "")
+            # block = block.replace("\n", "\\n")
+            outnodes.append(
+                ParentNode(
+                    tag="pre",
+                    children=[text_node_to_html_node(TextNode(block, TextType.CODE))],
+                )
+            )
+            continue
+        if type == BlockType.QUOTE:
+            if block[:2] == "> ":
+                block = block[2:]
+            elif block[0] == ">":
+                block = block[1:]
+            block = block.replace("\n> ", "\n")
+            block = block.replace("\n>", "\n")
+            tag = "blockquote"
+            children = text_to_children(block)
+        if type == BlockType.ORDERED_LIST:
+            tag = "ol"
+            children = text_to_children(block)
+        if type == BlockType.UNORDERED_LIST:
+            tag = "ul"
+            children = text_to_children(block)
+        if children == []:
+            raise ValueError(f"No text in block {block}!")
+        if tag == "":
+            raise ValueError(f"No tag identified for {block}!")
+        outnodes.append(ParentNode(tag=tag, children=children))
+    # print(f"created ParentNodes {outnodes}")
+    return outnodes
+
+
+def text_to_children(text):
+    children = []
+    # print(f"turning {text} into text nodes")
+    textchildren = text_to_textnodes(text)
+    for node in textchildren:
+        # print(f"{node} being turned into LeafNode")
+        children.append(text_node_to_html_node(node))
+        # print(f"created {text_node_to_html_node(node)}")
+    return children
+
+
+def markdown_to_html_node(markdown):
+    # print("processing into blocks")
+    blocks = markdown_to_blocks(markdown)
+    # print("processing blocks into nodes")
+    blocknodes = blocks_to_nodes(blocks)
+    # print("returning parent div")
+    # print(blocknodes)
+    return ParentNode(tag="div", children=blocknodes)
