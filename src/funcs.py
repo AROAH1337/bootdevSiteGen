@@ -1,8 +1,9 @@
+import os
 import re
 
 from block_funcs import BlockType, block_to_block_type
 from leafnode import LeafNode
-from src.parentnode import ParentNode
+from parentnode import ParentNode
 from textnode import TextNode, TextType
 
 
@@ -26,6 +27,10 @@ def text_node_to_html_node(text_node):
         return LeafNode(
             tag="img", value="", props={"src": text_node.url, "alt": text_node.text}
         )
+
+    """if text_node.text_type == TextType.LISTITEM:
+        print(f"{text_node} is a list item")
+        return LeafNode(tag="li", value=(text_node.text + "\n"))"""
 
 
 def split_nodes_delimiter(old_nodes, delimiter, text_type):
@@ -76,6 +81,12 @@ def extract_markdown_links(text):
     return links
 
 
+def extract_title(markdown):
+    title = re.findall(r"^# (.*)\n", markdown)[0]
+    print(title)
+    return title
+
+
 def process_node(node, itemtype):
     new_nodes = []
     if node.text_type != TextType.TEXT:
@@ -124,8 +135,42 @@ def split_nodes_link(old_nodes):
     return new_nodes
 
 
+def split_nodes_li(old_nodes):
+    new_nodes = []
+    for node in old_nodes:
+        print(f"finding li in {node}")
+        items = re.findall(r"^\d\. (.*)\n", node, re.MULTILINE)
+        # items.extend(re.findall(r"^- (.*\n)", node.text, re.MULTILINE))
+        if items == []:
+            new_nodes.append(TextNode(node, TextType.TEXT))
+        else:
+            for li in items:
+                litems = text_to_textnodes(li)
+                new_nodes.append(ParentNode(tag="li", children=litems))
+    return new_nodes
+
+
+def split_nodes_ul(old_nodes):
+    new_nodes = []
+    for node in old_nodes:
+        print(f"finding ul items in {node}")
+        items = re.findall(r"^- (.*)\n", node, re.MULTILINE)
+        print(f"found {items}")
+        if items == []:
+            print(f"No li in {node}")
+            new_nodes.append(TextNode(node, TextType.TEXT))
+        for li in items:
+            litems = text_to_textnodes(li)
+            new_nodes.append(ParentNode(tag="li", children=litems))
+    print(f"returning ul items {new_nodes}")
+    return new_nodes
+
+
 def text_to_textnodes(text):
+    print(f"splitting {text} into nodes")
     nodes = [TextNode(text, TextType.TEXT)]
+    # nodes = split_nodes_li(nodes)
+    # print(f"post-li {nodes}")
     nodes = split_nodes_delimiter(nodes, "**", TextType.BOLD)
     nodes = split_nodes_delimiter(nodes, "_", TextType.ITALIC)
     nodes = split_nodes_delimiter(nodes, "`", TextType.CODE)
@@ -152,12 +197,14 @@ def blocks_to_nodes(blocks):
         tag = ""
         children = []
         type = block_to_block_type(block)
+        print(f"We just checked the type of {block} and it's {type}")
         if type == BlockType.PARAGRAPH:
             block = block.replace("\n", " ")
             tag = "p"
             children = text_to_children(block)
         if type == BlockType.HEADING:
             h = re.findall(r"^#{1,6}", block)[0]
+            print(f"found {h} #'s in {block}")
             hsize = len(h)
             block = block.replace(f"{h} ", "")
             tag = f"h{hsize}"
@@ -173,20 +220,35 @@ def blocks_to_nodes(blocks):
             )
             continue
         if type == BlockType.QUOTE:
-            if block[:2] == "> ":
-                block = block[2:]
-            elif block[0] == ">":
-                block = block[1:]
-            block = block.replace("\n> ", "\n")
-            block = block.replace("\n>", "\n")
+            # print(f"quotifying {block}")
+            split = block.splitlines()
+            block = []
+            for line in split:
+                if line.startswith("> "):
+                    line = line[2:]
+                elif line.startswith(">"):
+                    line = line[1:]
+                block.append(line)
+            # lines = (line[1:].strip(" >") for line in split if line.startswith(">"))
+            block = "\n".join(block)
             tag = "blockquote"
-            children = text_to_children(block)
+            children = text_to_children(block.strip())
+            print(f"quote contains {children}")
+        print(f"looking for ol in {block}")
         if type == BlockType.ORDERED_LIST:
             tag = "ol"
-            children = text_to_children(block)
+            for line in block.splitlines():
+                line = line[2:].strip()
+                children.append(ParentNode(tag="li", children=text_to_children(line)))
+            outnodes.append(ParentNode(tag, children))
+            continue
         if type == BlockType.UNORDERED_LIST:
             tag = "ul"
-            children = text_to_children(block)
+            for line in block.splitlines():
+                line = line[1:].strip()
+                children.append(ParentNode(tag="li", children=text_to_children(line)))
+            outnodes.append(ParentNode(tag, children))
+            continue
         if children == []:
             raise ValueError(f"No text in block {block}!")
         if tag == "":
@@ -199,7 +261,7 @@ def blocks_to_nodes(blocks):
 def text_to_children(text):
     children = []
     # print(f"turning {text} into text nodes")
-    textchildren = text_to_textnodes(text)
+    textchildren = text_to_textnodes(text.strip())
     for node in textchildren:
         # print(f"{node} being turned into LeafNode")
         children.append(text_node_to_html_node(node))
@@ -212,6 +274,39 @@ def markdown_to_html_node(markdown):
     blocks = markdown_to_blocks(markdown)
     # print("processing blocks into nodes")
     blocknodes = blocks_to_nodes(blocks)
-    # print("returning parent div")
-    # print(blocknodes)
+    print("returning parent div")
+    print(blocknodes)
     return ParentNode(tag="div", children=blocknodes)
+
+
+def generate_page(from_path, template_path, dest_path):
+    cwd = os.getcwd()
+    dest_path = os.path.join(cwd, dest_path)
+    print(dest_path)
+    template_path = os.path.join(cwd, template_path)
+    print(template_path)
+    from_path = os.path.join(cwd, from_path)
+    print(from_path)
+
+    print(
+        f"Now generating {dest_path} using {template_path} filled in with {from_path}"
+    )
+    with (
+        open(from_path, "r", encoding="UTF-8") as source,
+        open(template_path, "r", encoding="UTF-8") as template,
+        open(dest_path, "w") as dest,
+    ):
+        markdown = source.read()
+        template = template.read()
+        # print(markdown_to_html_node(markdown).to_html())
+        # print(source.read())
+        title = extract_title(markdown)
+        try:
+            html = template.replace("{{ Title }}", title).replace(
+                "{{ Content }}", markdown_to_html_node(markdown).to_html()
+            )
+            # print(html, file=dest)
+            dest.write(html)
+
+        except Exception as e:
+            raise Exception(f"Oh no {e}")

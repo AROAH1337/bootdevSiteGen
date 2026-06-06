@@ -7,7 +7,7 @@ class ParentNode(HTMLNode):
         self.children = children
         self.props = props
 
-    def to_html(self):
+    def to_html(self) -> str:
         if self.tag is None:
             raise ValueError("ParentNodes must have tags!")
         if self.children is None:

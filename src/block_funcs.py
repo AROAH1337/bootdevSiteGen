@@ -9,16 +9,19 @@ class BlockType(Enum):
     QUOTE = "quote"
     UNORDERED_LIST = "unordered_list"
     ORDERED_LIST = "ordered_list"
+    LIST_ITEMS = "list_items"
 
 
 def block_to_block_type(text):
-    if re.findall(r"^#{1,6} .*?\n", text) != []:
+    print(f"Any headings in {text}?")
+    if re.findall(r"^#{1,6} .*", text, re.MULTILINE) != []:
+        print("That's a heading!")
         return BlockType.HEADING
     if re.findall(r"^`{3}\s[\s\S]*?`{3}", text) != []:
         return BlockType.CODE
-    if len(re.findall(r"^\>", text)) == len(re.findall(r"[\r,\n]", text)) - 1:
+    if len(re.findall(r"^\>", text, re.MULTILINE)) == len(text.splitlines()):
         return BlockType.QUOTE
-    if len(re.findall(r"^- ", text)) == len(re.findall(r"[\r,\n]", text)) - 1:
+    if len(re.findall(r"^- ", text, re.MULTILINE)) == len(text.splitlines()):
         return BlockType.UNORDERED_LIST
     ordered = True
     linecount = 1

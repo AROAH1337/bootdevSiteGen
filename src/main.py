@@ -1,6 +1,7 @@
 import os
 import shutil
 
+from funcs import generate_page
 from textnode import TextNode, TextType
 
 cwd = os.getcwd()
@@ -39,10 +40,7 @@ def initialize(cwd, clean):
 
 def main():
     initialize("", True)
-    type = TextType(TextType.LINK)
-    node = TextNode(
-        text="This is some anchor text", text_type=type, url="https://www.boot.dev"
-    )
+    generate_page("content/index.md", "template.html", "public/index.html")
 
 
 main()
