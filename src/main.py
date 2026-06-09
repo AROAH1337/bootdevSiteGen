@@ -8,14 +8,14 @@ cwd = os.getcwd()
 basedir = os.getcwd()
 
 
-def initialize(cwd, clean):
+def initialize(cwd, clean, source="static"):
     src = os.path.join(basedir, "src")
-    static = os.path.join(basedir, "static", cwd)
+    static = os.path.join(basedir, source, cwd)
     public = os.path.join(basedir, "public", cwd)
     if not os.path.exists(src):
         raise NotADirectoryError("src directory not found!")
     if not os.path.exists(static):
-        raise NotADirectoryError("static directory not found!")
+        raise NotADirectoryError(f"{static} not found!")
     if os.path.exists(public) and clean:
         shutil.rmtree(public)
         os.mkdir(path=public, mode=0o777)
@@ -33,14 +33,31 @@ def initialize(cwd, clean):
             os.mkdir(targetpath)
     if len(subdirs) > 0:
         for dir in subdirs:
-            initialize(dir, False)
+            initialize(dir, False, static)
     else:
         return "Dirs initialized"
 
 
 def main():
     initialize("", True)
+    initialize("", False, "content")
     generate_page("content/index.md", "template.html", "public/index.html")
+    generate_page(
+        "content/blog/glorfindel/index.md",
+        "template.html",
+        "public/blog/glorfindel/index.html",
+    )
+    generate_page(
+        "content/blog/majesty/index.md",
+        "template.html",
+        "public/blog/majesty/index.html",
+    )
+    generate_page(
+        "content/blog/tom/index.md", "template.html", "public/blog/tom/index.html"
+    )
+    generate_page(
+        "content/contact/index.md", "template.html", "public/contact/index.html"
+    )
 
 
 main()

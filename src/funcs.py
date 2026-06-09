@@ -53,8 +53,8 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type):
             continue
         texts = node.text.split(delimiter)
         # print(f"Looking for {delimiter}s. Current text: {texts}")
-        if len(texts) % 3 > 0 and len(texts) > 1:
-            raise ValueError(f"Missing matching {delimiter}!")
+        # if len(texts) % 3 > 0 and len(texts) > 1:
+        #    raise ValueError(f"Missing matching {delimiter}!")
         s = 0
         for text in texts:
             s += 1
@@ -83,7 +83,7 @@ def extract_markdown_links(text):
 
 def extract_title(markdown):
     title = re.findall(r"^# (.*)\n", markdown)[0]
-    print(title)
+    # print(title)
     return title
 
 
@@ -138,7 +138,7 @@ def split_nodes_link(old_nodes):
 def split_nodes_li(old_nodes):
     new_nodes = []
     for node in old_nodes:
-        print(f"finding li in {node}")
+        # print(f"finding li in {node}")
         items = re.findall(r"^\d\. (.*)\n", node, re.MULTILINE)
         # items.extend(re.findall(r"^- (.*\n)", node.text, re.MULTILINE))
         if items == []:
@@ -153,21 +153,21 @@ def split_nodes_li(old_nodes):
 def split_nodes_ul(old_nodes):
     new_nodes = []
     for node in old_nodes:
-        print(f"finding ul items in {node}")
+        # print(f"finding ul items in {node}")
         items = re.findall(r"^- (.*)\n", node, re.MULTILINE)
-        print(f"found {items}")
+        # print(f"found {items}")
         if items == []:
-            print(f"No li in {node}")
+            # print(f"No li in {node}")
             new_nodes.append(TextNode(node, TextType.TEXT))
         for li in items:
             litems = text_to_textnodes(li)
             new_nodes.append(ParentNode(tag="li", children=litems))
-    print(f"returning ul items {new_nodes}")
+    # print(f"returning ul items {new_nodes}")
     return new_nodes
 
 
 def text_to_textnodes(text):
-    print(f"splitting {text} into nodes")
+    # print(f"splitting {text} into nodes")
     nodes = [TextNode(text, TextType.TEXT)]
     # nodes = split_nodes_li(nodes)
     # print(f"post-li {nodes}")
@@ -197,14 +197,14 @@ def blocks_to_nodes(blocks):
         tag = ""
         children = []
         type = block_to_block_type(block)
-        print(f"We just checked the type of {block} and it's {type}")
+        # print(f"We just checked the type of {block} and it's {type}")
         if type == BlockType.PARAGRAPH:
             block = block.replace("\n", " ")
             tag = "p"
             children = text_to_children(block)
         if type == BlockType.HEADING:
             h = re.findall(r"^#{1,6}", block)[0]
-            print(f"found {h} #'s in {block}")
+            # print(f"found {h} #'s in {block}")
             hsize = len(h)
             block = block.replace(f"{h} ", "")
             tag = f"h{hsize}"
@@ -233,8 +233,8 @@ def blocks_to_nodes(blocks):
             block = "\n".join(block)
             tag = "blockquote"
             children = text_to_children(block.strip())
-            print(f"quote contains {children}")
-        print(f"looking for ol in {block}")
+            # print(f"quote contains {children}")
+        # print(f"looking for ol in {block}")
         if type == BlockType.ORDERED_LIST:
             tag = "ol"
             for line in block.splitlines():
@@ -274,8 +274,8 @@ def markdown_to_html_node(markdown):
     blocks = markdown_to_blocks(markdown)
     # print("processing blocks into nodes")
     blocknodes = blocks_to_nodes(blocks)
-    print("returning parent div")
-    print(blocknodes)
+    # print("returning parent div")
+    # print(blocknodes)
     return ParentNode(tag="div", children=blocknodes)
 
 

@@ -13,9 +13,9 @@ class BlockType(Enum):
 
 
 def block_to_block_type(text):
-    print(f"Any headings in {text}?")
+    # print(f"Any headings in {text}?")
     if re.findall(r"^#{1,6} .*", text, re.MULTILINE) != []:
-        print("That's a heading!")
+        # print("That's a heading!")
         return BlockType.HEADING
     if re.findall(r"^`{3}\s[\s\S]*?`{3}", text) != []:
         return BlockType.CODE
