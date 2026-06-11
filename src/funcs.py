@@ -280,7 +280,7 @@ def markdown_to_html_node(markdown):
     return ParentNode(tag="div", children=blocknodes)
 
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(from_path, template_path, dest_path, basepath):
     cwd = os.getcwd()
     dest_path = os.path.join(cwd, dest_path)
     print(dest_path)
@@ -306,6 +306,8 @@ def generate_page(from_path, template_path, dest_path):
             html = template.replace("{{ Title }}", title).replace(
                 "{{ Content }}", markdown_to_html_node(markdown).to_html()
             )
+            html = html.replace('href="/', f'href="{basepath}')
+            html = html.replace('href="/', f'href="{basepath}')
             # print(html, file=dest)
             dest.write(html)
 

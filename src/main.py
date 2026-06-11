@@ -1,17 +1,19 @@
 import os
 import shutil
+import sys
 
 from funcs import generate_page
 from textnode import TextNode, TextType
 
 cwd = os.getcwd()
 basedir = os.getcwd()
+basepath = sys.argv[1] or "/"
 
 
 def initialize(cwd, clean, source="static"):
     src = os.path.join(basedir, "src")
     static = os.path.join(basedir, source, cwd)
-    public = os.path.join(basedir, "public", cwd)
+    public = os.path.join(basedir, "docs", cwd)
     if not os.path.exists(src):
         raise NotADirectoryError("src directory not found!")
     if not os.path.exists(static):
@@ -41,22 +43,30 @@ def initialize(cwd, clean, source="static"):
 def main():
     initialize("", True)
     initialize("", False, "content")
-    generate_page("content/index.md", "template.html", "public/index.html")
+    generate_page("content/index.md", "template.html", "docs/index.html", basepath)
     generate_page(
         "content/blog/glorfindel/index.md",
         "template.html",
-        "public/blog/glorfindel/index.html",
+        "docs/blog/glorfindel/index.html",
+        basepath,
     )
     generate_page(
         "content/blog/majesty/index.md",
         "template.html",
-        "public/blog/majesty/index.html",
+        "docs/blog/majesty/index.html",
+        basepath,
     )
     generate_page(
-        "content/blog/tom/index.md", "template.html", "public/blog/tom/index.html"
+        "content/blog/tom/index.md",
+        "template.html",
+        "docs/blog/tom/index.html",
+        basepath,
     )
     generate_page(
-        "content/contact/index.md", "template.html", "public/contact/index.html"
+        "content/contact/index.md",
+        "template.html",
+        "docs/contact/index.html",
+        basepath,
     )
 
 
