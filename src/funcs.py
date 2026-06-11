@@ -52,7 +52,7 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type):
             new_nodes.extend([node])
             continue
         texts = node.text.split(delimiter)
-        # print(f"Looking for {delimiter}s. Current text: {texts}")
+        print(f"Looking for {delimiter}s. Current text: {texts}")
         # if len(texts) % 3 > 0 and len(texts) > 1:
         #    raise ValueError(f"Missing matching {delimiter}!")
         s = 0
@@ -64,6 +64,7 @@ def split_nodes_delimiter(old_nodes, delimiter, text_type):
                 new_nodes.append(TextNode(text=text, text_type=text_type))
             if s == 3:
                 new_nodes.append(TextNode(text=text, text_type=TextType.TEXT))
+                s = 1
     return new_nodes
 
 
